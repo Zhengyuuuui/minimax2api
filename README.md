@@ -2,6 +2,45 @@
 
 > MiniMax Agent 多账号反代网关 — 账号池调度、设备指纹对齐官方客户端、双认证路径（Web JWT / 设备流 OAuth）、浏览器一键登录、支持 OpenAI / Anthropic 协议与标准客户端。
 
+> [!IMPORTANT]
+> **国际版（Global）每日签到自 2026-12-11 起大面积失败，至今未恢复。** 详见下方「⚠️ 国际版签到异常」，其中包含社区同类报告与我们对此的推测。**若最终确认该功能被官方取消，本仓库将暂停更新，直到恢复或有明确说法。**
+
+## ⚠️ 国际版签到异常（2026-12-11 起）
+
+**现象**：`agent.minimax.io` 的签到接口返回
+
+```
+HTTP 500  {"base_resp":{"status_code":1406011050,"status_msg":"Something went wrong. Please try again later."}}
+```
+
+- 只有**国际版**账号失败；**国内版（`agent.minimax.cn`）签到一直正常**
+- 同一凭据、同一域名下的模型对话、额度查询、`/v1/api/user/info` 全部 `200`，只有 `/minimax-cloud/api/v1/signin/status`（以及 `claim`）报 500
+- **官方网页上手动点「Daily check-in」同样 500**，面板显示 "Check-in is temporarily unavailable"。我们用 CDP 抓包比对了浏览器实际发出的请求：参数顺序、`yy` / `x-timestamp` / `x-signature` 签名头与本项目发出的完全一致 —— 因此**不是客户端或请求构造的问题**
+- 成功率骤降：12-12 还有约 2/3 账号成功，12-13 起接近 0；极少数账号仍能偶发签到成功（也就是"多点几次偶尔能过"）
+
+**社区同类报告**（同一个错误码、同一天开始、同样"只有国际版"）：
+
+- 官方仓库 issue：[MiniMax-AI/minimax-code#690 — Daily check-in fails with HTTP 500 (error 1406011050) for free-tier accounts, 2026-12-11 onward](https://github.com/MiniMax-AI/minimax-code/issues/690)
+- 插件社区：[magpie-community/plugins#2326 — Minimax code(Global) Check-in http500](https://github.com/magpie-community/plugins/issues/2326)
+
+**我们的推测（未证实，仅供参考）**：这未必只是"服务抖动"，**有可能是国际版免费签到被悄悄下线或收缩**。依据：
+
+1. 据 issue #690 记录，**12-11 当天官方文档里描述「Daily Check-In」的段落被移除，且没有任何公告**；
+2. Free tier 仍列在官方套餐页，changelog 也没有相关说明；
+3. 错误码 `1406011050` 在 MiniMax 自己的客户端（CLI 0.8.8 / Web build 0.1.317 / 桌面 3.1.24）里都搜不到，所以前端只能显示一句泛泛的 "temporarily unavailable"，用户无法自查。
+
+另一种解释是全球签到服务内部故障（5xx + 少量账号偶发成功，其实更符合这一解释），但**从客户端侧无法区分这两种情况**，只能等官方表态或等它自己恢复。
+
+**对我们的影响与承诺**：
+
+- 模型反代、注册、保活、额度查询、**国内版签到**均不受影响；
+- 签到功能与重试策略（`status` ×5、`claim` ×10、多轮补签）会保留，一旦上游恢复即可自动补回；
+- **如果国际版签到确认被取消**（官方公告，或长期不恢复），**本仓库将暂停功能更新，直到签到恢复或官方给出明确说法**；状态会更新在本节。
+
+> 给官方反馈时建议带上：接口路径、`status_code 1406011050`、`x-request-id`，以及"浏览器发出同样的请求同样 500"这一对照。
+
+_本节最后更新：2026-12-14_
+
 ## 📝 更新日志
 
 ### 本次更新（模型目录同步上游：M3.1 Flash 转正，M2.7 系列下线）
